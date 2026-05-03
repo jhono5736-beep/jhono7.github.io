@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Mis Finanzas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      background: linear-gradient(to bottom, #111111, #3a3a3a);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: white;
+    }
+    .app { max-width: 430px; margin: 0 auto; padding: 56px 16px 32px; }
+
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 20px; font-weight: 600; letter-spacing: 0.3px; }
+    .header p { font-size: 12px; color: #aaa; margin-top: 4px; }
+
+    .balance-card {
+      background: rgba(255,255,255,0.09);
+      border: 0.5px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .balance-label { font-size: 11px; color: #bbb; margin-bottom: 4px; }
+    .balance-total { font-size: 32px; font-weight: 500; }
+
+    .summary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .summary-card {
+      background: rgba(255,255,255,0.07);
+      border: 0.5px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .summary-label { font-size: 11px; color: #aaa; margin-bottom: 4px; }
+    .income-val { font-size: 19px; font-weight: 500; color: #4ade80; }
+    .expense-val { font-size: 19px; font-weight: 500; color: #f87171; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .btn-beige {
+      background: #b5956a;
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-beige:active { background: #9e7d54; }
+
+    .section-title { font-size: 12px; color: #bbb; margin-bottom: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .month-tabs { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .month-tabs::-webkit-scrollbar { display: none; }
+    .month-tab {
+      background: rgba(255,255,255,0.07);
+      border: 0.5px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: #ccc;
+      cursor: pointer;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .month-tab.active { background: #b5956a; border-color: #b5956a; color: white; }
+
+    .transactions { display: flex; flex-direction: column; gap: 8px; }
+    .tx-item {
+      background: rgba(255,255,255,0.06);
+      border: 0.5px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tx-left { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .tx-desc { font-size: 14px; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-date { font-size: 11px; color: #777; margin-top: 3px; }
+    .tx-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .tx-amount { font-size: 15px; font-weight: 500; }
+    .tx-amount.income { color: #4ade80; }
+    .tx-amount.expense { color: #f87171; }
+    .btn-delete {
+      background: rgba(248,113,113,0.12);
+      border: 0.5px solid rgba(248,113,113,0.3);
+      border-radius: 9px;
+      color: #f87171;
+      font-size: 13px;
+      width: 30px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-delete:active { background: rgba(248,113,113,0.3); }
+
+    /* MODALS */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #1c1c1e;
+      border: 0.5px solid rgba(255,255,255,0.18);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 18px 40px;
+      width: 100%;
+      max-width: 430px;
+    }
+    .modal-handle { width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 4px; margin: 0 auto 16px; }
+    .modal h2 { font-size: 16px; font-weight: 500; color: white; margin-bottom: 14px; }
+    .modal label { font-size: 12px; color: #aaa; display: block; margin-bottom: 5px; margin-top: 12px; }
+    .modal input, .modal select {
+      width: 100%;
+      background: rgba(255,255,255,0.09);
+      border: 0.5px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      color: white;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      -webkit-appearance: none;
+    }
+    .modal select option { background: #1c1c1e; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+    .btn-cancel {
+      flex: 1; background: rgba(255,255,255,0.08); border: 0.5px solid rgba(255,255,255,0.2);
+      border-radius: 12px; padding: 13px; color: #ccc; font-size: 14px; cursor: pointer; font-family: inherit;
+    }
+    .btn-save {
+      flex: 2; background: #b5956a; border: none;
+      border-radius: 12px; padding: 13px; color: white; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+
+    /* CALENDAR */
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .cal-nav-btn { background: none; border: none; color: #b5956a; font-size: 22px; cursor: pointer; padding: 0 10px; font-family: inherit; }
+    .cal-nav-title { font-size: 14px; color: white; font-weight: 500; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-header { font-size: 11px; color: #777; text-align: center; padding: 4px 0; }
+    .cal-day {
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: #ccc; border-radius: 50%;
+    }
+    .cal-day.has-tx { background: #b5956a; color: white; font-weight: 600; cursor: pointer; }
+    .cal-day.empty { color: transparent; pointer-events: none; }
+    .cal-detail { margin-top: 14px; font-size: 13px; color: #ccc; min-height: 36px; }
+
+    /* CONFIRM DELETE */
+    .confirm-bg {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .confirm-bg.open { display: flex; }
+    .confirm-box {
+      background: #1c1c1e;
+      border: 0.5px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 22px 20px;
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+    }
+    .confirm-box strong { color: white; font-size: 15px; display: block; margin-bottom: 6px; }
+    .confirm-box p { font-size: 13px; color: #aaa; margin-bottom: 18px; }
+    .confirm-btns { display: flex; gap: 10px; }
+    .btn-confirm-cancel { flex: 1; background: rgba(255,255,255,0.08); border: 0.5px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 12px; color: #ccc; font-size: 14px; cursor: pointer; font-family: inherit; }
+    .btn-confirm-del { flex: 1; background: #b91c1c; border: none; border-radius: 12px; padding: 12px; color: white; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+
+    .empty-msg { text-align: center; color: #555; font-size: 13px; padding: 24px 0; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Mis Finanzas</h1>
+    <p id="month-label"></p>
+  </div>
+
+  <div class="balance-card">
+    <div class="balance-label">Balance total acumulado</div>
+    <div class="balance-total" id="balance-total">$0</div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="summary-label">Ingresos totales</div>
+      <div class="income-val" id="total-income">$0</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Gastos totales</div>
+      <div class="expense-val" id="total-expense">$0</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-beige" onclick="openAddModal()">+ Agregar</button>
+    <button class="btn-beige" onclick="openCalModal()">📅 Calendario</button>
+  </div>
+
+  <div class="section-title">Meses</div>
+  <div class="month-tabs" id="month-tabs"></div>
+
+  <div class="section-title">Transacciones</div>
+  <div class="transactions" id="tx-list"></div>
+</div>
+
+<!-- Add modal -->
+<div class="modal-bg" id="add-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>Nuevo registro</h2>
+    <label>Tipo</label>
+    <select id="tx-type">
+      <option value="income">Ingreso</option>
+      <option value="expense">Gasto</option>
+    </select>
+    <label>Descripción</label>
+    <input type="text" id="tx-desc" placeholder="Ej. Salario, Arriendo..." autocomplete="off" />
+    <label>Monto</label>
+    <input type="number" id="tx-amount" placeholder="0" inputmode="decimal" />
+    <label>Fecha</label>
+    <input type="date" id="tx-date" />
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('add-modal')">Cancelar</button>
+      <button class="btn-save" onclick="saveTransaction()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Calendar modal -->
+<div class="modal-bg" id="cal-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="calPrev()">&#8249;</button>
+      <span class="cal-nav-title" id="cal-month-title"></span>
+      <button class="cal-nav-btn" onclick="calNext()">&#8250;</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-detail" id="cal-detail"></div>
+    <div class="modal-btns" style="margin-top:16px;">
+      <button class="btn-cancel" onclick="closeModal('cal-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm delete -->
+<div class="confirm-bg" id="confirm-modal">
+  <div class="confirm-box">
+    <strong id="confirm-name"></strong>
+    <p>¿Seguro que quieres eliminar este registro?</p>
+    <div class="confirm-btns">
+      <button class="btn-confirm-cancel" onclick="closeModal('confirm-modal')">Cancelar</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const DAYS   = ['Do','Lu','Ma','Mi','Ju','Vi','Sa'];
+  const STORAGE_KEY = 'mis_finanzas_v1';
+
+  // ── Persistencia ──────────────────────────────────────────
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch(e) { return []; }
+  }
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+  }
+
+  let transactions = loadData();
+  let selectedMonth = '';
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth();
+  let deleteId = null;
+
+  function fmt(n) {
+    return '$' + Math.round(n).toLocaleString('es-CO');
+  }
+
+  function getMonths() {
+    const set = new Set(transactions.map(t => t.date.slice(0,7)));
+    return [...set].sort().reverse();
+  }
+
+  function ensureSelectedMonth() {
+    const months = getMonths();
+    if (!months.length) { selectedMonth = ''; return; }
+    if (!months.includes(selectedMonth)) selectedMonth = months[0];
+  }
+
+  function renderMonthTabs() {
+    const months = getMonths();
+    const c = document.getElementById('month-tabs');
+    c.innerHTML = '';
+    if (!months.length) return;
+    months.forEach(m => {
+      const [y, mo] = m.split('-');
+      const btn = document.createElement('div');
+      btn.className = 'month-tab' + (m === selectedMonth ? ' active' : '');
+      btn.textContent = MONTHS[parseInt(mo)-1].slice(0,3) + ' ' + y;
+      btn.onclick = () => { selectedMonth = m; render(); };
+      c.appendChild(btn);
+    });
+  }
+
+  function renderSummary() {
+    let ti = 0, te = 0;
+    transactions.forEach(t => { if(t.type==='income') ti+=t.amount; else te+=t.amount; });
+    document.getElementById('total-income').textContent  = fmt(ti);
+    document.getElementById('total-expense').textContent = fmt(te);
+    document.getElementById('balance-total').textContent = fmt(ti - te);
+    if (selectedMonth) {
+      const [y, mo] = selectedMonth.split('-');
+      document.getElementById('month-label').textContent = MONTHS[parseInt(mo)-1] + ' ' + y;
+    } else {
+      document.getElementById('month-label').textContent = 'Sin registros aún';
+    }
+  }
+
+  function renderTransactions() {
+    const list = transactions
+      .filter(t => t.date.slice(0,7) === selectedMonth)
+      .sort((a,b) => b.date.localeCompare(a.date));
+    const c = document.getElementById('tx-list');
+    if (!list.length) {
+      c.innerHTML = '<div class="empty-msg">Sin registros este mes</div>';
+      return;
+    }
+    c.innerHTML = list.map(t => {
+      const d = new Date(t.date + 'T12:00:00');
+      const ds = d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0,3) + ' ' + d.getFullYear();
+      const sign = t.type === 'income' ? '+' : '-';
+      return `<div class="tx-item">
+        <div class="tx-left">
+          <span class="tx-desc">${t.desc}</span>
+          <span class="tx-date">${ds}</span>
+        </div>
+        <div class="tx-right">
+          <span class="tx-amount ${t.type}">${sign}${fmt(t.amount)}</span>
+          <button class="btn-delete" onclick="askDelete(${t.id},'${t.desc.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function render() {
+    ensureSelectedMonth();
+    renderMonthTabs();
+    renderSummary();
+    renderTransactions();
+  }
+
+  // ── Agregar ────────────────────────────────────────────────
+  function openAddModal() {
+    document.getElementById('tx-date').value = new Date().toISOString().slice(0,10);
+    document.getElementById('tx-desc').value = '';
+    document.getElementById('tx-amount').value = '';
+    document.getElementById('add-modal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function saveTransaction() {
+    const type   = document.getElementById('tx-type').value;
+    const desc   = document.getElementById('tx-desc').value.trim();
+    const amount = parseFloat(document.getElementById('tx-amount').value);
+    const date   = document.getElementById('tx-date').value;
+    if (!desc || !amount || !date) {
+      alert('Por favor completa todos los campos.');
+      return;
+    }
+    transactions.push({ id: Date.now(), type, desc, amount, date });
+    saveData();
+    selectedMonth = date.slice(0,7);
+    closeModal('add-modal');
+    render();
+  }
+
+  // ── Eliminar ───────────────────────────────────────────────
+  function askDelete(id, name) {
+    deleteId = id;
+    document.getElementById('confirm-name').textContent = name;
+    document.getElementById('confirm-modal').classList.add('open');
+  }
+
+  function confirmDelete() {
+    transactions = transactions.filter(t => t.id !== deleteId);
+    saveData();
+    deleteId = null;
+    closeModal('confirm-modal');
+    render();
+  }
+
+  // ── Calendario ─────────────────────────────────────────────
+  function openCalModal() {
+    if (selectedMonth) {
+      const [y, m] = selectedMonth.split('-');
+      calYear = parseInt(y);
+      calMonth = parseInt(m) - 1;
+    }
+    renderCal();
+    document.getElementById('cal-modal').classList.add('open');
+  }
+
+  function renderCal() {
+    document.getElementById('cal-month-title').textContent = MONTHS[calMonth] + ' ' + calYear;
+    const txDates = new Set(
+      transactions
+        .filter(t => { const d = new Date(t.date+'T12:00:00'); return d.getFullYear()===calYear && d.getMonth()===calMonth; })
+        .map(t => new Date(t.date+'T12:00:00').getDate())
+    );
+    const grid = document.getElementById('cal-grid');
+    grid.innerHTML = DAYS.map(d => `<div class="cal-header">${d}</div>`).join('');
+    const first = new Date(calYear, calMonth, 1).getDay();
+    for (let i=0; i<first; i++) grid.innerHTML += `<div class="cal-day empty"></div>`;
+    const days = new Date(calYear, calMonth+1, 0).getDate();
+    for (let d=1; d<=days; d++) {
+      grid.innerHTML += `<div class="cal-day${txDates.has(d)?' has-tx':''}" onclick="showCalDetail(${d})">${d}</div>`;
+    }
+    document.getElementById('cal-detail').innerHTML = '';
+  }
+
+  function showCalDetail(day) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const list = transactions.filter(t => t.date === ds);
+    if (!list.length) {
+      document.getElementById('cal-detail').innerHTML = '<span style="color:#555">Sin registros este día</span>';
+      return;
+    }
+    document.getElementById('cal-detail').innerHTML = list.map(t =>
+      `<div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+        <span>${t.desc}</span>
+        <span style="color:${t.type==='income'?'#4ade80':'#f87171'}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</span>
+      </div>`
+    ).join('');
+  }
+
+  function calPrev() { calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCal(); }
+  function calNext() { calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCal(); }
+
+  // Cerrar modales tocando el fondo
+  document.querySelectorAll('.modal-bg').forEach(bg => {
+    bg.addEventListener('click', e => { if(e.target === bg) bg.classList.remove('open'); });
+  });
+
+  render();
+</script>
+</body>
+</html>
